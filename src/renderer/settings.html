@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>设置 - Chatwoot Translator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      padding: 20px;
+      font-size: 13px;
+    }
+    h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      color: #38bdf8;
+    }
+    .group {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .group-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #cbd5e1;
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .checkbox-row label {
+      margin: 0;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 7px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .btn-save {
+      background: #1f93ff;
+      color: #fff;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h2>应用设置</h2>
+
+  <div class="group">
+    <div class="group-title">Chatwoot 服务器</div>
+    <div class="field">
+      <label for="chatwootUrl">Chatwoot 地址 (支持官方或私有部署)</label>
+      <input type="text" id="chatwootUrl" placeholder="https://app.chatwoot.com" />
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-title">翻译引擎</div>
+    <div class="field">
+      <label for="provider">选择翻译服务</label>
+      <select id="provider">
+        <option value="google">Google 翻译 (免费，无需密钥)</option>
+        <option value="openai">OpenAI / DeepSeek / 兼容 API</option>
+        <option value="deepl">DeepL API</option>
+      </select>
+    </div>
+
+    <div id="openai-fields" class="hidden">
+      <div class="field">
+        <label for="openaiBaseUrl">API Base URL</label>
+        <input type="text" id="openaiBaseUrl" placeholder="https://api.openai.com/v1" />
+      </div>
+      <div class="field">
+        <label for="openaiApiKey">API Key</label>
+        <input type="password" id="openaiApiKey" placeholder="sk-..." />
+      </div>
+      <div class="field">
+        <label for="openaiModel">模型名称</label>
+        <input type="text" id="openaiModel" placeholder="gpt-4o-mini / deepseek-chat" />
+      </div>
+    </div>
+
+    <div id="deepl-fields" class="hidden">
+      <div class="field">
+        <label for="deeplApiKey">DeepL Auth Key</label>
+        <input type="password" id="deeplApiKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" />
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-title">Windows 通知与托盘</div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="enableNotifications" />
+      <label for="enableNotifications">启用 Windows 桌面消息通知</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="translateNotifications" />
+      <label for="translateNotifications">在通知弹窗中自动附带译文</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="notificationSound" />
+      <label for="notificationSound">新消息通知提示音</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="minimizeToTray" />
+      <label for="minimizeToTray">关闭窗口时最小化到系统托盘（保持后台通知）</label>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-cancel" id="btn-cancel">取消</button>
+    <button class="btn-save" id="btn-save">保存设置</button>
+  </div>
+
+  <script>
+    const providerEl = document.getElementById('provider');
+    const openaiFields = document.getElementById('openai-fields');
+    const deeplFields = document.getElementById('deepl-fields');
+
+    function toggleProviderFields() {
+      const p = providerEl.value;
+      openaiFields.classList.toggle('hidden', p !== 'openai');
+      deeplFields.classList.toggle('hidden', p !== 'deepl');
+    }
+
+    providerEl.addEventListener('change', toggleProviderFields);
+
+    window.electronAPI.getConfig().then((cfg) => {
+      document.getElementById('chatwootUrl').value = cfg.chatwootUrl || '';
+      providerEl.value = cfg.provider || 'google';
+      document.getElementById('openaiBaseUrl').value = cfg.openaiBaseUrl || 'https://api.openai.com/v1';
+      document.getElementById('openaiApiKey').value = cfg.openaiApiKey || '';
+      document.getElementById('openaiModel').value = cfg.openaiModel || 'gpt-4o-mini';
+      document.getElementById('deeplApiKey').value = cfg.deeplApiKey || '';
+      document.getElementById('enableNotifications').checked = !!cfg.enableNotifications;
+      document.getElementById('translateNotifications').checked = !!cfg.translateNotifications;
+      document.getElementById('notificationSound').checked = !!cfg.notificationSound;
+      document.getElementById('minimizeToTray').checked = !!cfg.minimizeToTray;
+      toggleProviderFields();
+    });
+
+    document.getElementById('btn-cancel').addEventListener('click', () => window.close());
+    document.getElementById('btn-save').addEventListener('click', async () => {
+      await window.electronAPI.saveConfig({
+        chatwootUrl: document.getElementById('chatwootUrl').value.trim(),
+        provider: providerEl.value,
+        openaiBaseUrl: document.getElementById('openaiBaseUrl').value.trim(),
+        openaiApiKey: document.getElementById('openaiApiKey').value.trim(),
+        openaiModel: document.getElementById('openaiModel').value.trim(),
+        deeplApiKey: document.getElementById('deeplApiKey').value.trim(),
+        enableNotifications: document.getElementById('enableNotifications').checked,
+        translateNotifications: document.getElementById('translateNotifications').checked,
+        notificationSound: document.getElementById('notificationSound').checked,
+        minimizeToTray: document.getElementById('minimizeToTray').checked
+      });
+      window.close();
+    });
+  </script>
+</body>
+</html>
